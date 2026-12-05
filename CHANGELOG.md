@@ -29,26 +29,17 @@ Prepared for Datatracker submission as
   Pair-based re-ordering **SHOULD** run after all Section 6 destination
   selection rules of [RFC6724], and **MUST NOT** override Rules 1, 2, 3, or 8.
 
-- **Connectivity-informed selection (§3.1) — failure-state implementation:**
-  Require OS/platform transport connection-establishment paths (e.g. `connect()`
-  for TCP and the corresponding QUIC mechanism) to **MUST** create or refresh
-  records in a Recent IPv6 Failure Table (or equivalent). Narrow scope from
-  connection-or-service / higher-layer establishment to
-  connection-establishment failures (timeout, unreachable, refusal, or reset).
-  Place the enhancement in both resolver/`getaddrinfo()` ordering and transport
-  establishment where applicable.
-
-- **Connectivity-informed selection — source prefix:** Record the locally known
-  IPv6 source prefix when available (complete source address as fallback);
-  **MUST NOT** infer a prefix length solely from the address value. Explain the
-  intentional destination-address / source-prefix asymmetry (temporary and other
-  source addresses under one prefix). Matching uses belonging-to-prefix or
-  exact-address rules as appropriate.
-
-- **Connectivity-informed selection — record fields:** Replace the Service field
-  with transport protocol and port; rename destination/source columns for clarity.
-  Remove the Terminology **Service** definition and Happy Eyeballs Version 3
-  service-binding examples. Drop unused informative [HAPPY-HEV3].
+- **Connection-informed destination selection:** Reposition the
+  mechanism from an update to Rule 6 to a specific implementation
+  method for Rule 1 of RFC 6724. 
+  
+- **IETF 127 v6ops feedback:** Clarify existing Rule 1 behavior,
+  failure-state applicability, limitations, the relationship with
+  Happy Eyeballs, and applicability to dual-stack environments.
+  Strengthen operational diagnostics from MAY to SHOULD.
+  
+- **EDS reference:** Update the reference to
+  `draft-xiao-v6ops-eds-03`.
 
 - **Abstract / Introduction / Motivation / Security:** Align wording with
   connection-establishment (not service) failures; security privacy text covers
