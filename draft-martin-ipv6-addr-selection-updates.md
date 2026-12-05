@@ -174,6 +174,12 @@ leaves the determination of destination unreachability to the
 implementation. Section 10.3.1 of [@!RFC6724] also identifies Rule 1
 as a possible means of handling broken IPv6 connectivity.
 
+Existing implementations of Rule 1 may use routing information
+and source address availability to identify unusable destinations.
+However, the availability of a route and a suitable source address
+does not necessarily imply that a transport connection can be
+established successfully.
+
 This section specifies a connection-informed method of implementing
 Rule 1 using recent IPv6 connection-establishment failures.
 
@@ -201,7 +207,7 @@ The IPv6 destination field contains the IPv6 destination address selected for th
 
 The asymmetry is intentional. A failure may be specific to an individual destination, so the destination is recorded as an address. On the source side, multiple source addresses, including temporary addresses, can belong to the same locally known prefix. Recording the source prefix when available keeps the failure state applicable across such source-address changes without unnecessarily creating separate state for each source address.
 
-The first four fields identify the scope to which the observation applies. An entry is applicable when its network context, IPv6 destination address, IPv6 source prefix or address, and transport protocol and port match the current candidate as far as those fields are known. For an IPv6 source prefix, the selected source address for the current candidate MUST belong to that prefix; for an IPv6 source address, it MUST match that address.
+The first four fields identify the scope to which the observation applies. An entry is applicable when its network context, IPv6 destination address, IPv6 source prefix or address, and transport protocol and port match the current candidate. For an IPv6 source prefix, the selected source address for the current candidate MUST belong to that prefix; for an IPv6 source address, it MUST match that address. If insufficient information is available to establish the applicability of a record, the implementation MUST NOT use that record to demote a destination.
 
 Applicable failure types include timeout, unreachable, refusal, or reset. 
 
@@ -221,9 +227,15 @@ changes destination ordering only; it does not remove IPv6 addresses from the
 candidate list. Happy Eyeballs and other connection-racing mechanisms can
 therefore continue to attempt both address families.
 
-Implementations **MAY** expose recent-failure information to network-management
-systems for aggregation and operational diagnosis, as discussed in
-(#operational-diagnostics).
+This mechanism cannot prevent the first encounter with a
+previously unknown connectivity failure. Its benefit depends on
+the recurrence of failures within the scope and lifetime of the
+recent-failure state.
+
+Connection-informed destination selection is complementary to
+Happy Eyeballs. It uses the outcomes of previous connection
+attempts to influence subsequent destination ordering and
+neither requires nor replaces Happy Eyeballs.
 
 ## Source/Destination Pair Consideration {#address-pairs}
 
@@ -310,9 +322,14 @@ This document is related to, but distinct from, the Enhanced Dual Stack
 (EDS) framework [@?EDS]. EDS describes a broader host-side deployment
 model; this document specifies destination address selection enhancements, including a specific implementation method for Rule 1.
 
+Connection-informed destination selection is intended for
+environments where dual-stack operation is preferred.
+It is not intended to discourage or delay migration toward
+IPv6-mostly or IPv6-only operation.
+
 ## Operational Diagnostics {#operational-diagnostics}
 
-Implementations **MAY** emit recent-failure records defined in (#Connection-Informed) to a system logging or telemetry facility (for example, syslog [@?RFC5424]) as an aid to operational diagnosis. Such records **SHOULD** preserve the per-event fields defined in (#Connection-Informed). Logging is independent of the recent-failure state used by Rule 1; expiration or clearing of that state does not require deletion of corresponding log messages.
+Implementations **SHOULD** emit recent-failure records defined in (#Connection-Informed) to a system logging or telemetry facility (for example, syslog [@?RFC5424]) as an aid to operational diagnosis. Such records **SHOULD** preserve the per-event fields defined in (#Connection-Informed). Logging is independent of the recent-failure state used by Rule 1; expiration or clearing of that state does not require deletion of corresponding log messages.
 
 Retention, forwarding, filtering, and aggregation of these messages are matters of local policy and are outside the scope of this document. Operators **MAY** use existing log-management or network-management systems to collect and analyze them across hosts and time.
 
@@ -343,11 +360,11 @@ Dual Stack, helped shape the scope.
 
 <reference anchor="EDS" target="https://datatracker.ietf.org/doc/html/draft-xiao-v6ops-eds-03">
   <front>
-    <title>Enhanced Dual Stack: Automatic IPv6/IPv4 Selection Based on Performance</title>
+    <title>Enhanced Dual Stack: Connection-Informed IPv6/IPv4 Selection</title>
     <author initials="X." surname="Xiao" fullname="XiPeng Xiao">
       <organization>Huawei Technologies Dusseldorf</organization>
     </author>
-    <date year="2026" month="July" day="4"/>
+    <date year="2026" month="Nov" day="15"/>
   </front>
 </reference>
 <reference anchor="RFC6724-UPDATE" target="https://datatracker.ietf.org/doc/html/draft-ietf-6man-rfc6724-update-25">
