@@ -42,7 +42,7 @@ failures to influence IPv6/IPv4 ordering, incorporate likely
 source/destination address pairs when sorting candidates, and let ISP and
 enterprise operators preserve DNS load-balancing order where Rule 9 would
 otherwise override it. The updates are intended to be implementable inside
-`getaddrinfo()` or an equivalent system mechanism and, for connectivity-informed destination selection, in transport connection-establishment mechanisms such as connect() for TCP and the corresponding mechanism for QUIC, without requiring changes to existing application-facing socket APIs.
+`getaddrinfo()` or an equivalent system mechanism and, for Connection-Informed destination selection, in transport connection-establishment mechanisms such as connect() for TCP and the corresponding mechanism for QUIC, without requiring changes to existing application-facing socket APIs.
 
 .# About This Document
  
@@ -93,11 +93,15 @@ destination address selection algorithm that implementations apply when sorting
 that list. The rules provide useful interoperability and policy control on the
 global Internet, but three operational gaps have emerged:
 
-* **Connectivity:** Static precedence can continue to prefer IPv6 after an IPv6
-  connection-establishment attempt has recently failed. Happy
-  Eyeballs [@?RFC8305] reduces the impact for applications that race IPv6 and
-  IPv4 attempts, but other applications can repeatedly experience the same
-  failure or delay.
+* **Connectivity:** Existing implementations of Rule 1 of [@!RFC6724]
+  can identify unusable destinations using information such as routing
+  and source address availability. However, the presence of a route and
+  a suitable source address does not necessarily imply that a transport
+  connection can be established. Recent connection-establishment outcomes
+  can provide additional information for identifying unusable destinations.
+  Happy Eyeballs [@?RFC8305] reduces the impact of connectivity failures
+  for applications that implement it, while connection-informed destination
+  selection can reduce repeated exposure to previously observed failures.
 * **Address pairs:** Sorting destinations without considering the likely
   source/destination pair can yield suboptimal or incorrect connectivity,
   especially when multiple source addresses are available.
@@ -125,7 +129,7 @@ enabling one enhancement **MUST NOT** implicitly enable another, so current
 [@!RFC6724] behavior is preserved without deliberate administrative input.
 
 The enhancements **SHOULD** be implementable inside `getaddrinfo()` or an
-equivalent system resolver mechanism and, for connectivity-informed destination selection, in transport connection-establishment mechanisms such as connect() for TCP and the corresponding mechanism for QUIC. This document does not require changes to existing application-facing socket APIs or application source code. Experimental
+equivalent system resolver mechanism and, for Connection-Informed destination selection, in transport connection-establishment mechanisms such as connect() for TCP and the corresponding mechanism for QUIC. This document does not require changes to existing application-facing socket APIs or application source code. Experimental
 evidence for address-pair-aware ordering appears in [@?GET-ADDR-PAIRS].
 
 ## Related Work
@@ -136,8 +140,7 @@ Addresses (ULAs), and making Rule 5.5 a requirement. That work addresses
 static policy and local ULA preference for common dual-stack deployments.
 
 This document does not change ULA policy-table defaults or Rule 5.5. It
-specifies optional destination-selection enhancements---connectivity-informed
-Rule 6 behavior, source/destination pair consideration, and an operator-
+specifies optional destination-selection enhancements---a connection-informed implementation of Rule 1, source/destination pair consideration, and an operator-
 controlled exception to Rule 9 for DNS-based load balancing---that are
 independent of, and complementary to, the policy-table and known-local ULA
 updates in [@?RFC6724-UPDATE].
@@ -164,22 +167,24 @@ attachment, VPN, or equivalent implementation-specific context.
 This section specifies updates to destination address selection in
 [@!RFC6724].
 
-## Connectivity-Informed Destination Selection {#connectivity-informed}
+## Connection-Informed Destination Selection {#Connection-Informed}
 
-Connectivity-informed destination address selection is enabled by updating
-Rule 6 of [@!RFC6724] from "Prefer higher precedence" to "Prefer higher
-precedence unless recently failed".
+Rule 1 of Section 6 of [@!RFC6724], "Avoid unusable destinations",
+leaves the determination of destination unreachability to the
+implementation. Section 10.3.1 of [@!RFC6724] also identifies Rule 1
+as a possible means of handling broken IPv6 connectivity.
 
-The updated rule is:
+This section specifies a connection-informed method of implementing
+Rule 1 using recent IPv6 connection-establishment failures.
 
-> **Rule 6: Prefer higher precedence unless recently failed.**
->
-> When exactly one of DA and DB is an IPv6 destination and the other is an
-> IPv4 destination, if applicable recent-failure state exists for the IPv6
-> destination, prefer the IPv4 destination.
->
-> Otherwise, if Precedence(DA) > Precedence(DB), then prefer DA. Similarly, if
-> Precedence(DA) < Precedence(DB), then prefer DB.
+When this enhancement is enabled, an IPv6 destination with applicable
+recent-failure state MUST be treated as unusable for the purposes of
+Rule 1. This supplements the implementation's existing determination
+of destination unreachability.
+
+This enhancement does not change the definition of Rule 1, the order
+in which the destination address selection rules are applied, or the
+policy table. 
 
 When this enhancement is enabled, the OS or platform transport connection-establishment implementations, such as connect() for TCP and the corresponding mechanism for QUIC, MUST create or refresh records in a Recent IPv6 Failure Table, or equivalent host-local state, for applicable IPv6 connection-establishment failures that they directly observe.
 
@@ -187,7 +192,7 @@ When this enhancement is enabled, the OS or platform transport connection-establ
 |---|---|
 | Network context | Corp-WiFi-A |
 | IPv6 destination address| 2001:db8:1234:5678::42 |
-| IPv6 source prefix or address| 2001:db8:1111:1200::/56 |
+| IPv6 source prefix or address| 2001:db8:1111:1200::/64 |
 | Transport protocol and port | TCP/443 |
 | Failure type | timeout |
 | Timestamp | 2026-09-07T14:32:18+02:00 |
@@ -209,8 +214,9 @@ configurable. A subsequent successful establishment of the same connection over
 the same applicable IPv6 context **SHOULD** clear the state, and a relevant
 network-context change **SHOULD** make the state inapplicable.
 
-In the absence of applicable recent-failure state, Rule 6 behaves as specified
-in [@!RFC6724], so IPv6 retains its normal default preference. This enhancement
+In the absence of applicable recent-failure state, destination
+selection proceeds normally according to [@!RFC6724], so IPv6
+retains its normal default preference where applicable. This enhancement
 changes destination ordering only; it does not remove IPv6 addresses from the
 candidate list. Happy Eyeballs and other connection-racing mechanisms can
 therefore continue to attempt both address families.
@@ -264,9 +270,9 @@ standardizes operator-controlled behavior.
 Implementations **MUST** support administrative configuration of one or more
 IPv4 and IPv6 prefix ranges for which Rule 9 does not apply. This update
 does not itself change ordering across address families: Rules 1--8 continue
-to apply before Rule 9. If the enhancement in (#connectivity-informed) is
-enabled, Rule 6 is applied as updated there; otherwise Rule 6 remains as
-specified in [@!RFC6724]. When Rule 9 would otherwise reorder candidates of
+to apply before Rule 9. If the enhancement in (#connection-informed) is
+enabled, applicable recent-failure state is taken into account
+when implementing Rule 1. When Rule 9 would otherwise reorder candidates of
 the same address family, and a candidate destination address falls within a
 configured range, the implementation **MUST** preserve the order received from
 the name-resolution step (for example, the order of A or AAAA records in the
@@ -279,14 +285,14 @@ application changes are required.
 
 # Implementation and Deployment Considerations
 
-Implementations that apply these updates inside getaddrinfo() [@?POSIX] [@?RFC3493] or an equivalent system mechanism preserve compatibility with existing applications that use the returned address ordering. For connectivity-informed selection, the implementation needs a mechanism to retain recent connection-establishment failures for later use by destination selection; no new application-facing API is required.
+Implementations that apply these updates inside getaddrinfo() [@?POSIX] [@?RFC3493] or an equivalent system mechanism preserve compatibility with existing applications that use the returned address ordering. For Connection-Informed selection, the implementation needs a mechanism to retain recent connection-establishment failures for later use by destination selection; no new application-facing API is required.
 
 Operators **MAY** use existing policy mechanisms such as `/etc/gai.conf` on
 glibc-based systems to influence precedence; however, such files alone do not
-fully disable Rule 9 today. The connectivity-informed enhancement does not
+fully disable Rule 9 today. The Connection-Informed enhancement does not
 require dynamic modification of the RFC 6724 policy table; the existing policy
 table continues to express address preference, while recent-failure state
-qualifies the Rule 6 preference when applicable.
+provides additional information for implementing Rule 1.
 
 Backward compatibility on the global Internet **MUST** be preserved: with no
 operator configuration of this document's enhancements, implementations
@@ -302,12 +308,11 @@ those policy-table defaults.
 
 This document is related to, but distinct from, the Enhanced Dual Stack
 (EDS) framework [@?EDS]. EDS describes a broader host-side deployment
-model; this document normatively updates destination address selection
-rules.
+model; this document specifies destination address selection enhancements, including a specific implementation method for Rule 1.
 
 ## Operational Diagnostics {#operational-diagnostics}
 
-Implementations **MAY** emit recent-failure records defined in (#connectivity-informed) to a system logging or telemetry facility (for example, syslog [@?RFC5424]) as an aid to operational diagnosis. Such records **SHOULD** preserve the per-event fields defined in (#connectivity-informed). Logging is independent of the recent-failure state used by Rule 6; expiration or clearing of that state does not require deletion of corresponding log messages.
+Implementations **MAY** emit recent-failure records defined in (#Connection-Informed) to a system logging or telemetry facility (for example, syslog [@?RFC5424]) as an aid to operational diagnosis. Such records **SHOULD** preserve the per-event fields defined in (#Connection-Informed). Logging is independent of the recent-failure state used by Rule 1; expiration or clearing of that state does not require deletion of corresponding log messages.
 
 Retention, forwarding, filtering, and aggregation of these messages are matters of local policy and are outside the scope of this document. Operators **MAY** use existing log-management or network-management systems to collect and analyze them across hosts and time.
 
@@ -318,7 +323,7 @@ IPv4 to be preferred over IPv6. Implementations **SHOULD** derive this state fro
 connection-establishment outcomes observed locally by the host or a
 trusted host networking component, and **SHOULD** resist poisoning of ordering
 decisions from unauthenticated off-path input. The bounded lifetime specified
-in (#connectivity-informed) prevents a transient failure from suppressing the
+in (#Connection-Informed) prevents a transient failure from suppressing the
 normal IPv6 preference indefinitely.
 
 Recent-failure records and aggregated diagnostics can reveal destinations,
@@ -336,7 +341,7 @@ This document has no IANA actions.
 Discussion on the v6ops mailing list, including threads around Enhanced
 Dual Stack, helped shape the scope.
 
-<reference anchor="EDS" target="https://datatracker.ietf.org/doc/html/draft-xiao-v6ops-eds-01">
+<reference anchor="EDS" target="https://datatracker.ietf.org/doc/html/draft-xiao-v6ops-eds-03">
   <front>
     <title>Enhanced Dual Stack: Automatic IPv6/IPv4 Selection Based on Performance</title>
     <author initials="X." surname="Xiao" fullname="XiPeng Xiao">
