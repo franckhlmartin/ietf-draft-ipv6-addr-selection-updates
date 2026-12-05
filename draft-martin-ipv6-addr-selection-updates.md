@@ -167,7 +167,7 @@ attachment, VPN, or equivalent implementation-specific context.
 This section specifies updates to destination address selection in
 [@!RFC6724].
 
-## Connection-Informed Destination Selection {#Connection-Informed}
+## Connection-Informed Destination Selection {#connection-informed}
 
 Rule 1 of Section 6 of [@!RFC6724], "Avoid unusable destinations",
 leaves the determination of destination unreachability to the
@@ -329,7 +329,7 @@ IPv6-mostly or IPv6-only operation.
 
 ## Operational Diagnostics {#operational-diagnostics}
 
-Implementations **SHOULD** emit recent-failure records defined in (#Connection-Informed) to a system logging or telemetry facility (for example, syslog [@?RFC5424]) as an aid to operational diagnosis. Such records **SHOULD** preserve the per-event fields defined in (#Connection-Informed). Logging is independent of the recent-failure state used by Rule 1; expiration or clearing of that state does not require deletion of corresponding log messages.
+Implementations **SHOULD** emit recent-failure records defined in (#connection-informed) to a system logging or telemetry facility (for example, syslog [@?RFC5424]) as an aid to operational diagnosis. Such records **SHOULD** preserve the per-event fields defined in (#connection-informed). Logging is independent of the recent-failure state used by Rule 1; expiration or clearing of that state does not require deletion of corresponding log messages.
 
 Retention, forwarding, filtering, and aggregation of these messages are matters of local policy and are outside the scope of this document. Operators **MAY** use existing log-management or network-management systems to collect and analyze them across hosts and time.
 
@@ -340,7 +340,7 @@ IPv4 to be preferred over IPv6. Implementations **SHOULD** derive this state fro
 connection-establishment outcomes observed locally by the host or a
 trusted host networking component, and **SHOULD** resist poisoning of ordering
 decisions from unauthenticated off-path input. The bounded lifetime specified
-in (#Connection-Informed) prevents a transient failure from suppressing the
+in (#connection-informed) prevents a transient failure from suppressing the
 normal IPv6 preference indefinitely.
 
 Recent-failure records and aggregated diagnostics can reveal destinations,
