@@ -5,6 +5,18 @@ Formatting-only edits are omitted unless they affect published semantics.
 
 ## Unreleased
 
+- **Date:** Set the document date to 5 December 2026.
+- **Happy Eyeballs:** Cite Happy Eyeballs Version 3
+  [draft-ietf-happy-happyeyeballs-v3-06](https://datatracker.ietf.org/doc/draft-ietf-happy-happyeyeballs-v3/)
+  ([HAPPY-HEV3], in Working Group Last Call) as the update to [RFC8305].
+- **RFC 10076:** Replace the informative [RFC6724-UPDATE] Internet-Draft
+  citation with normative [RFC10076]. With no applicable recent-failure
+  state, destination selection follows [RFC6724] and [RFC10076]. Drop the
+  "once published" hedge, because [RFC10076] is published.
+- **Build/nits:** Mark the Section 3.1 requirement keywords as BCP 14.
+  Drop the deprecated `status` attribute mmark copies onto the document
+  `seriesInfo`; `category="std"` already carries it.
+
 ## -01 (2026-11-02)
 
 Prepared for Datatracker submission as

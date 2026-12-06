@@ -5,7 +5,7 @@ ipr = "trust200902"
 updates = [6724]
 keyword = ["IPv6", "RFC6724", "address selection", "getaddrinfo", "DNS load balancing"]
 
-date = 2026-11-02
+date = 2026-12-05
 
 [seriesInfo]
 name = "Internet-Draft"
@@ -99,9 +99,10 @@ global Internet, but three operational gaps have emerged:
   a suitable source address does not necessarily imply that a transport
   connection can be established. Recent connection-establishment outcomes
   can provide additional information for identifying unusable destinations.
-  Happy Eyeballs [@?RFC8305] reduces the impact of connectivity failures
-  for applications that implement it, while connection-informed destination
-  selection can reduce repeated exposure to previously observed failures.
+  Happy Eyeballs [@?RFC8305], as updated by [@?HAPPY-HEV3], reduces the impact
+  of connectivity failures for applications that implement it, while
+  connection-informed destination selection can reduce repeated exposure to
+  previously observed failures.
 * **Address pairs:** Sorting destinations without considering the likely
   source/destination pair can yield suboptimal or incorrect connectivity,
   especially when multiple source addresses are available.
@@ -134,7 +135,7 @@ evidence for address-pair-aware ordering appears in [@?GET-ADDR-PAIRS].
 
 ## Related Work
 
-[@?RFC6724-UPDATE] updates [@!RFC6724] by revising the default address
+[@!RFC10076] updates [@!RFC6724] by revising the default address
 selection policy table, elevating preference for known-local Unique Local
 Addresses (ULAs), and making Rule 5.5 a requirement. That work addresses
 static policy and local ULA preference for common dual-stack deployments.
@@ -143,7 +144,7 @@ This document does not change ULA policy-table defaults or Rule 5.5. It
 specifies optional destination-selection enhancements---a connection-informed implementation of Rule 1, source/destination pair consideration, and an operator-
 controlled exception to Rule 9 for DNS-based load balancing---that are
 independent of, and complementary to, the policy-table and known-local ULA
-updates in [@?RFC6724-UPDATE].
+updates in [@!RFC10076].
 
 # Terminology
 
@@ -184,7 +185,7 @@ This section specifies a connection-informed method of implementing
 Rule 1 using recent IPv6 connection-establishment failures.
 
 When this enhancement is enabled, an IPv6 destination with applicable
-recent-failure state MUST be treated as unusable for the purposes of
+recent-failure state **MUST** be treated as unusable for the purposes of
 Rule 1. This supplements the implementation's existing determination
 of destination unreachability.
 
@@ -192,7 +193,7 @@ This enhancement does not change the definition of Rule 1, the order
 in which the destination address selection rules are applied, or the
 policy table. 
 
-When this enhancement is enabled, the OS or platform transport connection-establishment implementations, such as connect() for TCP and the corresponding mechanism for QUIC, MUST create or refresh records in a Recent IPv6 Failure Table, or equivalent host-local state, for applicable IPv6 connection-establishment failures that they directly observe.
+When this enhancement is enabled, the OS or platform transport connection-establishment implementations, such as connect() for TCP and the corresponding mechanism for QUIC, **MUST** create or refresh records in a Recent IPv6 Failure Table, or equivalent host-local state, for applicable IPv6 connection-establishment failures that they directly observe.
 
 | Field | Example |
 |---|---|
@@ -203,11 +204,11 @@ When this enhancement is enabled, the OS or platform transport connection-establ
 | Failure type | timeout |
 | Timestamp | 2026-09-07T14:32:18+02:00 |
 
-The IPv6 destination field contains the IPv6 destination address selected for the failed attempt. The IPv6 source field SHOULD contain the locally known prefix associated with the IPv6 source address selected for that attempt. The associated prefix length can be obtained from the host's interface-address configuration for the selected source address. If no applicable source prefix is known, the complete IPv6 source address SHOULD be used instead. An implementation MUST NOT infer a prefix length solely from the IPv6 address value.
+The IPv6 destination field contains the IPv6 destination address selected for the failed attempt. The IPv6 source field **SHOULD** contain the locally known prefix associated with the IPv6 source address selected for that attempt. The associated prefix length can be obtained from the host's interface-address configuration for the selected source address. If no applicable source prefix is known, the complete IPv6 source address **SHOULD** be used instead. An implementation **MUST NOT** infer a prefix length solely from the IPv6 address value.
 
 The asymmetry is intentional. A failure may be specific to an individual destination, so the destination is recorded as an address. On the source side, multiple source addresses, including temporary addresses, can belong to the same locally known prefix. Recording the source prefix when available keeps the failure state applicable across such source-address changes without unnecessarily creating separate state for each source address.
 
-The first four fields identify the scope to which the observation applies. An entry is applicable when its network context, IPv6 destination address, IPv6 source prefix or address, and transport protocol and port match the current candidate. For an IPv6 source prefix, the selected source address for the current candidate MUST belong to that prefix; for an IPv6 source address, it MUST match that address. If insufficient information is available to establish the applicability of a record, the implementation MUST NOT use that record to demote a destination.
+The first four fields identify the scope to which the observation applies. An entry is applicable when its network context, IPv6 destination address, IPv6 source prefix or address, and transport protocol and port match the current candidate. For an IPv6 source prefix, the selected source address for the current candidate **MUST** belong to that prefix; for an IPv6 source address, it **MUST** match that address. If insufficient information is available to establish the applicability of a record, the implementation **MUST NOT** use that record to demote a destination.
 
 Applicable failure types include timeout, unreachable, refusal, or reset. 
 
@@ -221,7 +222,7 @@ the same applicable IPv6 context **SHOULD** clear the state, and a relevant
 network-context change **SHOULD** make the state inapplicable.
 
 In the absence of applicable recent-failure state, destination
-selection proceeds normally according to [@!RFC6724], so IPv6
+selection proceeds normally according to [@!RFC6724] and [@!RFC10076], so IPv6
 retains its normal default preference where applicable. This enhancement
 changes destination ordering only; it does not remove IPv6 addresses from the
 candidate list. Happy Eyeballs and other connection-racing mechanisms can
@@ -254,11 +255,11 @@ of Section 6.
 Thus `getaddrinfo()` may benefit from source-address information when
 sorting destinations. [@?GET-ADDR-PAIRS] demonstrates a prototype approach.
 
-Section 9 of [@?RFC6724-UPDATE] notes that the destination-first sorting
+Section 9 of [@!RFC10076] notes that the destination-first sorting
 model of [@!RFC6724] is fundamentally limited and that ranking address pairs
 directly would be preferable, but treats that approach as beyond its scope.
 This enhancement addresses that deferred gap. It is orthogonal to known-local
-ULA insertion and to the updated default policy table in [@?RFC6724-UPDATE];
+ULA insertion and to the updated default policy table in [@!RFC10076];
 pair evaluation does not replace or require those policy-table changes.
 
 When this enhancement is enabled, any re-ordering based on
@@ -308,10 +309,9 @@ provides additional information for implementing Rule 1.
 
 Backward compatibility on the global Internet **MUST** be preserved: with no
 operator configuration of this document's enhancements, implementations
-**MUST** behave as [@!RFC6724] as updated by [@?RFC6724-UPDATE] once that
-document is published (and as [@!RFC6724] alone until then).
+**MUST** behave as [@!RFC6724] as updated by [@!RFC10076].
 
-Hosts that implement both this document and [@?RFC6724-UPDATE] apply the
+Hosts that implement both this document and [@!RFC10076] apply the
 updated policy table, including known-local ULA rows, as the baseline. When
 enabled, this document's enhancements further qualify destination ordering
 ---for example, temporary IPv4 preference after a recent IPv6 failure, skipping
@@ -367,22 +367,6 @@ Dual Stack, helped shape the scope.
     <date year="2026" month="Nov" day="15"/>
   </front>
 </reference>
-<reference anchor="RFC6724-UPDATE" target="https://datatracker.ietf.org/doc/html/draft-ietf-6man-rfc6724-update-25">
-  <front>
-    <title>Prioritizing known-local IPv6 ULAs through address selection policy</title>
-    <author initials="N." surname="Buraglio" fullname="Nick Buraglio">
-      <organization>Energy Sciences Network</organization>
-    </author>
-    <author initials="T." surname="Chown" fullname="Tim Chown">
-      <organization>Jisc</organization>
-    </author>
-    <author initials="J." surname="Duncan" fullname="Jeremy Duncan">
-      <organization>Tachyon Dynamics</organization>
-    </author>
-    <date year="2025" month="August" day="11"/>
-  </front>
-  <seriesInfo name="Internet-Draft" value="draft-ietf-6man-rfc6724-update-25"/>
-</reference>
 <reference anchor="POSIX" target="https://pubs.opengroup.org/onlinepubs/9799919799/functions/getaddrinfo.html">
   <front>
     <title>IEEE/Open Group Standard for Information Technology -- Portable Operating System Interface (POSIX(TM)) Base Specifications, Issue 8</title>
@@ -420,6 +404,25 @@ Dual Stack, helped shape the scope.
     </author>
     <date year="2017" month="December"/>
   </front>
+</reference>
+<reference anchor="HAPPY-HEV3" target="https://datatracker.ietf.org/doc/html/draft-ietf-happy-happyeyeballs-v3-06">
+  <front>
+    <title>Happy Eyeballs Version 3: Better Connectivity Using Concurrency</title>
+    <author initials="T." surname="Pauly" fullname="Tommy Pauly">
+      <organization>Apple Inc</organization>
+    </author>
+    <author initials="D." surname="Schinazi" fullname="David Schinazi">
+      <organization>Google LLC</organization>
+    </author>
+    <author initials="N." surname="Jaju" fullname="Nidhi Jaju">
+      <organization>Google LLC</organization>
+    </author>
+    <author initials="K." surname="Ishibashi" fullname="Kenichi Ishibashi">
+      <organization>Google LLC</organization>
+    </author>
+    <date year="2026" month="November" day="27"/>
+  </front>
+  <seriesInfo name="Internet-Draft" value="draft-ietf-happy-happyeyeballs-v3-06"/>
 </reference>
 <reference anchor="GET-ADDR-PAIRS" target="https://github.com/becarpenter/getapr">
   <front>
