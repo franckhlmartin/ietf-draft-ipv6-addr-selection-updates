@@ -13,12 +13,30 @@ import sys
 from pathlib import Path
 
 
+def fix_seriesinfo_status(text: str) -> str:
+    """Drop deprecated status on the document seriesInfo.
+
+    mmark copies status = "standard" onto <seriesInfo>. The <rfc> element
+    already has category="std". idnits warns that the seriesInfo status
+    attribute is deprecated.
+    """
+    return re.sub(
+        r'(<seriesInfo\b[^>]*?)\s+status="standard"',
+        r"\1",
+        text,
+        count=1,
+    )
+
+
 def fix_submission_type(text: str) -> str:
     """Drop submissionType on individual I-Ds without a declared stream.
 
-    mmark defaults submissionType to IETF, but Datatracker records -00
-    submissions with no stream until a working group adopts the draft.
-    idnits flags submissionType="IETF" against that state (SUBMISSION_TYPE_UNEXPECTED).
+    mmark defaults submissionType to IETF, but Datatracker records this
+    draft with no stream until a working group adopts it. Leaving the
+    attribute would declare an IETF stream the draft does not have.
+    idnits 3.3 still reports SUBMISSION_TYPE_UNEXPECTED when the attribute
+    is absent, because xml2rfc treats a missing submissionType as IETF.
+    That finding stays until the draft is adopted.
     """
     if re.search(r'<seriesInfo[^>]*\bstream="IETF"', text):
         return text
@@ -57,6 +75,7 @@ def main() -> None:
     path = Path(sys.argv[1])
     text = path.read_text(encoding="utf-8")
     text = fix_references_wrapper(text)
+    text = fix_seriesinfo_status(text)
     text = fix_submission_type(text)
     path.write_text(text, encoding="utf-8")
 
